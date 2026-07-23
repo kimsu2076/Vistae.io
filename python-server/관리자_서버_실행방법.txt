@@ -1,0 +1,104 @@
+================================================================================
+  Vistae.io Python 분석 서버 실행 방법 (관리자용)
+  FastAPI + KR-SBERT  (python-server)
+================================================================================
+
+■ 역할
+  - 일반 사용자가 /submit.do 에서 작품을 제출하면, eGovFrame(Java)이
+    이 서버의 http://localhost:8000/analyze 를 호출해 유사도를 계산합니다.
+  - Tomcat(eGov) 과 별개 프로세스입니다. 분석 기능을 쓰려면 둘 다 켜 두세요.
+
+
+■ 사전 조건 (최초 1회)
+  1) Python 3.10 이상 설치
+  2) 프로젝트의 python-server 폴더로 이동
+
+     cd C:\eGovFrameDev-4.3.1-64bit\workspace-egov\Vistae.io\python-server
+
+  3) 가상환경 생성 및 패키지 설치 (이미 venv 가 있으면 생략 가능)
+
+     python -m venv venv
+     venv\Scripts\activate
+     pip install --upgrade pip
+     pip install -r requirements.txt
+
+     ※ torch / sentence-transformers 설치·모델 최초 다운로드에
+        시간이 걸릴 수 있습니다 (수 분 ~ 네트워크 상황에 따라 더 소요).
+
+
+■ 서버 기동 (매번)
+
+  1) 명령 프롬프트 또는 PowerShell 실행
+
+  2) 디렉터리 이동
+
+     cd C:\eGovFrameDev-4.3.1-64bit\workspace-egov\Vistae.io\python-server
+
+  3) 가상환경 활성화 (Windows)
+
+     venv\Scripts\activate
+
+  4) Uvicorn 실행
+
+     uvicorn main:app --host 0.0.0.0 --port 8000
+
+     또는 (개발 시 코드 변경 자동 반영)
+
+     uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+  5) 창을 닫지 말고 유지합니다. (창을 닫으면 분석 서버가 종료됩니다.)
+
+
+■ 서버 기동/상태 확인 (Health check)
+
+  브라우저에서 다음 주소를 엽니다.
+
+  - 서버 기동/상태 확인 (Health check) : http://localhost:8000/
+  - 서버 기동/상태 확인 (Health check) : http://localhost:8000/health
+  - API 문서 (Swagger UI)             : http://localhost:8000/docs
+
+  예시 응답:
+  {"status":"ok","message":"Vistae.io Analysis Server is running", ...}
+
+
+■ eGovFrame 연동 설정
+
+  파일: src/main/resources/egovframework/property/globals.properties
+
+    Globals.PythonApiUrl=http://localhost:8000
+
+  Tomcat 포트(예: 8181)와 무관하게, 분석 서버는 기본 8000 포트를 사용합니다.
+
+
+■ 서버 종료
+
+  - uvicorn 을 실행 중인 터미널에서 Ctrl + C
+  - 또는 해당 터미널 창을 닫기
+
+
+■ 문제 해결
+
+  1) "분석 서버 오류" / 연결 실패
+     → 이 서버가 켜져 있는지, 포트 8000 이 다른 프로그램과 충돌하지 않는지 확인
+
+  2) 모델 로딩이 오래 걸리거나 실패
+     → 첫 실행 시 Hugging Face 에서 KR-SBERT 모델을 받습니다.
+     → 실패 시 TF-IDF 폴백으로 동작할 수 있으나, 정확도는 낮습니다.
+     → 인터넷 연결·디스크 여유 공간을 확인하세요.
+
+  3) 포트 변경이 필요한 경우
+     → uvicorn ... --port 9000 처럼 변경한 뒤
+       globals.properties 의 Globals.PythonApiUrl 도 동일하게 맞춥니다.
+
+
+■ 권장 기동 순서 (운영/데모)
+
+  1) MySQL 기동
+  2) 이 문서의 Python 분석 서버 기동 (포트 8000)
+  3) Tomcat 에 vistaeio WAR 배포·기동
+  4) http://localhost:8181/vistaeio/submit.do  접속 테스트
+
+
+================================================================================
+  끝
+================================================================================

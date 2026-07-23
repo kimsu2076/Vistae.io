@@ -1,8 +1,8 @@
 # --- 사용자 지정: 저장소에 올리지 않음 ---
 docs/
-python-server/
 Vistae.io_HowToMake_new.md
 Vistae.io_Python_FastAPI_KR-SBERT_Guide.md
+# python-server/ 는 FastAPI 구축 후 커밋 예정 (ignore 하지 않음)
 
 # --- 빌드/IDE/로컬 ---
 target/
@@ -12,6 +12,13 @@ target/
 *.log
 .DS_Store
 Thumbs.db
+
+# Python 로컬 환경 (python-server 커밋 시 venv 등은 제외)
+python-server/venv/
+python-server/**/__pycache__/
+python-server/**/*.pyc
+.venv/
+venv/
 
 # Maven/Eclipse 로컬 산출물
 .classpath
