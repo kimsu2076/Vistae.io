@@ -1,0 +1,24 @@
+# --- 사용자 지정: 저장소에 올리지 않음 ---
+docs/
+python-server/
+Vistae.io_HowToMake_new.md
+Vistae.io_Python_FastAPI_KR-SBERT_Guide.md
+
+# --- 빌드/IDE/로컬 ---
+target/
+.idea/
+*.iml
+*.class
+*.log
+.DS_Store
+Thumbs.db
+
+# Maven/Eclipse 로컬 산출물
+.classpath
+.factorypath
+.project
+.settings/
+
+# 백업·도구 잔여물
+_rebuild_bak/
+mcps/

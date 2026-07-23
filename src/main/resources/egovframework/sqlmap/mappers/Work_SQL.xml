@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="egovframework.vistae.work.service.impl.WorkMapper">
+
+	<!--
+		원본 데이터 일부 컬럼에 후행 공백(padding)이 있음.
+		Spring StringTrimmerEditor 가 요청 파라미터를 trim 하므로,
+		조회·수정·삭제 시 TRIM 비교 / SELECT 시 TRIM 노출이 필요함.
+	-->
+	<resultMap id="work" type="egovframework.vistae.work.service.WorkVO">
+		<result property="uciCode" column="uci_code" />
+		<result property="title" column="title" />
+		<result property="titleAlt" column="title_alt" />
+		<result property="author" column="author" />
+		<result property="authorAlt" column="author_alt" />
+		<result property="translator" column="translator" />
+		<result property="nationality" column="nationality" />
+		<result property="language" column="language" />
+		<result property="publicationYear" column="publication_year" />
+		<result property="genre" column="genre" />
+		<result property="text" column="text" />
+		<result property="notes" column="notes" />
+		<result property="embedding" column="embedding" />
+	</resultMap>
+
+	<!-- 목록·수정 폼 공통: 표시용 문자열은 TRIM, 본문(text)은 원문 유지 -->
+	<sql id="workColumns">
+		TRIM(uci_code) AS uci_code,
+		TRIM(title) AS title,
+		TRIM(title_alt) AS title_alt,
+		TRIM(author) AS author,
+		TRIM(author_alt) AS author_alt,
+		TRIM(translator) AS translator,
+		TRIM(nationality) AS nationality,
+		TRIM(`language`) AS `language`,
+		TRIM(publication_year) AS publication_year,
+		TRIM(genre) AS genre,
+		`text`,
+		TRIM(notes) AS notes
+	</sql>
+
+	<sql id="searchCondition">
+		WHERE 1 = 1
+		<if test="searchKeyword != null and searchKeyword != ''">
+			AND (
+				title LIKE CONCAT('%', #{searchKeyword}, '%')
+				OR author LIKE CONCAT('%', #{searchKeyword}, '%')
+				OR uci_code LIKE CONCAT('%', #{searchKeyword}, '%')
+			)
+		</if>
+		<!-- 장르 카테고리: 드롭다운 선택값과 TRIM 후 일치 -->
+		<if test="genre != null and genre != ''">
+			AND TRIM(genre) = #{genre}
+		</if>
+	</sql>
+
+	<select id="selectWorkList" parameterType="workVO" resultMap="work">
+		SELECT <include refid="workColumns" />
+		FROM ko_literature_testDB
+		<include refid="searchCondition" />
+		ORDER BY
+		<choose>
+			<when test="sortField == 'title'">TRIM(title)</when>
+			<when test="sortField == 'author'">TRIM(author)</when>
+			<when test="sortField == 'genre'">TRIM(genre)</when>
+			<when test="sortField == 'publicationYear'">TRIM(publication_year)</when>
+			<otherwise>TRIM(uci_code)</otherwise>
+		</choose>
+		<choose>
+			<when test="sortOrder == 'desc' or sortOrder == 'DESC'">DESC</when>
+			<otherwise>ASC</otherwise>
+		</choose>
+		, TRIM(uci_code) ASC
+		<if test="recordCountPerPage > 0">
+			LIMIT #{firstIndex}, #{recordCountPerPage}
+		</if>
+	</select>
+
+	<select id="selectWorkListTotCnt" parameterType="workVO" resultType="int">
+		SELECT COUNT(*)
+		FROM ko_literature_testDB
+		<include refid="searchCondition" />
+	</select>
+
+	<!-- 수정 폼 단건 조회: 공백 padding 된 uci_code 도 매칭 -->
+	<select id="selectWorkByUciCode" parameterType="workVO" resultMap="work">
+		SELECT <include refid="workColumns" />
+		FROM ko_literature_testDB
+		WHERE TRIM(uci_code) = TRIM(#{uciCode})
+		LIMIT 1
+	</select>
+
+	<!-- 장르 카테고리 목록 -->
+	<select id="selectGenreList" resultType="string">
+		SELECT DISTINCT TRIM(genre) AS genre
+		FROM ko_literature_testDB
+		WHERE genre IS NOT NULL
+		  AND TRIM(genre) &lt;&gt; ''
+		ORDER BY genre ASC
+	</select>
+
+	<insert id="insertWork" parameterType="workVO">
+		INSERT INTO ko_literature_testDB (
+			uci_code, title, title_alt, author, author_alt, translator,
+			nationality, `language`, publication_year, genre, `text`, notes
+		) VALUES (
+			TRIM(#{uciCode}), TRIM(#{title}), #{titleAlt}, TRIM(#{author}), #{authorAlt}, #{translator},
+			#{nationality}, #{language}, #{publicationYear}, TRIM(#{genre}), #{text}, #{notes}
+		)
+	</insert>
+
+	<update id="updateWork" parameterType="workVO">
+		UPDATE ko_literature_testDB
+		SET title = TRIM(#{title}),
+			title_alt = #{titleAlt},
+			author = TRIM(#{author}),
+			author_alt = #{authorAlt},
+			translator = #{translator},
+			nationality = #{nationality},
+			`language` = #{language},
+			publication_year = #{publicationYear},
+			genre = TRIM(#{genre}),
+			`text` = #{text},
+			notes = #{notes}
+		WHERE TRIM(uci_code) = TRIM(#{uciCode})
+	</update>
+
+	<delete id="deleteWork" parameterType="workVO">
+		DELETE FROM ko_literature_testDB
+		WHERE TRIM(uci_code) = TRIM(#{uciCode})
+	</delete>
+
+	<update id="updateEmbedding" parameterType="workVO">
+		UPDATE ko_literature_testDB
+		SET embedding = #{embedding}
+		WHERE TRIM(uci_code) = TRIM(#{uciCode})
+	</update>
+
+</mapper>

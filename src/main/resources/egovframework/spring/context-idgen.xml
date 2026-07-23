@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-4.0.xsd">
+
+	<!-- Vistae.io는 UCI 코드를 직접 입력하므로 기본 ID 생성은 사용하지 않음.
+	     eGovFrame 공통 로딩 호환을 위해 빈 설정 파일만 유지 -->
+
+</beans>
