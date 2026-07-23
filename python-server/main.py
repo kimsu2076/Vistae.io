@@ -12,6 +12,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import (
+    CHUNK_OVERLAP_CHARS,
+    CHUNK_SIZE_CHARS,
     DEFAULT_TOP_K,
     HOST,
     MAX_SENTENCE_MATCHES,
@@ -29,6 +31,7 @@ from models.schemas import (
     SimilarWork,
 )
 from services.embedding import (
+    get_document_embeddings_numpy,
     get_embeddings_numpy,
     get_loaded_model_name,
     is_model_loaded,
@@ -67,6 +70,9 @@ def health_check():
         "model_config": MODEL_NAME,
         "model": get_loaded_model_name(),
         "model_loaded": is_model_loaded(),
+        "document_embedding": "chunk_mean_pool",
+        "chunk_size_chars": CHUNK_SIZE_CHARS,
+        "chunk_overlap_chars": CHUNK_OVERLAP_CHARS,
     }
 
 
@@ -74,8 +80,8 @@ def health_check():
 def analyze(request: AnalyzeRequest):
     """
     제출 텍스트 vs eGovFrame 이 전달한 기존 작품 목록 유사도 분석.
-    - overall_matches: 작품 전체 단위 Top-K
-    - sentence_matches: 문장 단위 세부 매칭
+    - overall_matches: 문서 단위 (청킹 + 평균 풀링 임베딩) Top-K
+    - sentence_matches: 문장 단위 세부 매칭 (청킹 없음)
     """
     submitted_text = request.text or ""
     works = [w for w in (request.works or []) if (w.text or "").strip()]
@@ -85,8 +91,9 @@ def analyze(request: AnalyzeRequest):
     guide_results: List[SimilarWork] = []
 
     if works:
+        # 문서 전체: 청크 encode → 평균 풀링 → 코사인
         corpus = [submitted_text] + [w.text for w in works]
-        embeddings = get_embeddings_numpy(corpus)
+        embeddings = get_document_embeddings_numpy(corpus)
         query_emb = embeddings[0]
         cand_emb = embeddings[1:]
 
